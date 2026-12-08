@@ -276,9 +276,6 @@ rules:
 - DOMAIN-SUFFIX,services.googleapis.cn,🚀 节点选择
 - DOMAIN-SUFFIX,play.googleapis.com,🚀 节点选择
 - DOMAIN-SUFFIX,play.google.com,🚀 节点选择
-- DOMAIN-SUFFIX,apps.apple.com,🚀 节点选择
-- DOMAIN-SUFFIX,itunes.apple.com,🚀 节点选择
-- DOMAIN-SUFFIX,blobstore.apple.com,🚀 节点选择
 - GEOSITE,geolocation-!cn,🚀 节点选择
 - GEOSITE,cn,DIRECT
 - DOMAIN-SUFFIX,cn,DIRECT
