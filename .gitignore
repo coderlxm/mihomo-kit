@@ -8,3 +8,12 @@ proxies/
 cache.db
 *.log
 .DS_Store
+output/
+.config-*
+rule-providers/
+*.mmdb
+*.metadb
+*.dat
+config.previous.yaml
+secrets.env.*
+!secrets.env.example

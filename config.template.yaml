@@ -1,3 +1,4 @@
+# 旧 secrets.env 变量 XMYUN_SUB_URL、AIRPORT_EXT_SUB_URL 分别映射到主订阅、备用订阅。
 mixed-port: 7890
 allow-lan: true
 bind-address: "*"
@@ -112,10 +113,10 @@ dns:
   - swdist.apple.com
   - lens.l.google.com
 proxy-providers:
-  xmyun-direct:
+  primary-direct:
     type: http
-    url: "__XMYUN_SUB_URL__"
-    path: ./proxies/xmyun-direct.yaml
+    url: "__PRIMARY_SUB_URL__"
+    path: ./proxies/primary-direct.yaml
     interval: 3600
     header:
       User-Agent:
@@ -128,10 +129,10 @@ proxy-providers:
       timeout: 5000
       lazy: false
     proxy: DIRECT
-  airport-ext:
+  secondary:
     type: http
-    url: "__AIRPORT_EXT_SUB_URL__"
-    path: ./proxies/airport-ext.yaml
+    url: "__SECONDARY_SUB_URL__"
+    path: ./proxies/secondary.yaml
     interval: 3600
     header:
       User-Agent:
@@ -144,17 +145,17 @@ proxy-providers:
       timeout: 5000
       lazy: false
     proxy: DIRECT
-  xmyun-chain:
+  primary-chain:
     type: http
-    url: "__XMYUN_SUB_URL__"
-    path: ./proxies/xmyun-chain.yaml
+    url: "__PRIMARY_SUB_URL__"
+    path: ./proxies/primary-chain.yaml
     interval: 3600
     header:
       User-Agent:
       - ClashMeta
     exclude-filter: (?i)(CF兜底|移动专用|剩余流量|套餐到期|距离下次重置|过滤掉)
     override:
-      dialer-proxy: 🛫 外部机场前置
+      dialer-proxy: 🛫 备用订阅前置
       additional-prefix: '[链式] '
     health-check:
       enable: true
@@ -170,21 +171,21 @@ proxy-groups:
   proxies:
   - ⚡ 自动高可用
   - 🛡️ 链式干净落地
-  - ☁️ 小明云直连
-  - ✈️ 外部机场
+  - ☁️ 主订阅直连
+  - ✈️ 备用订阅
   - 🎯 手动选择
   - DIRECT
 - name: 🤖 AI 专用
   type: select
   proxies:
-  - 🛡️ 链式干净落地
-  - ☁️ 小明云直连
   - 🚀 节点选择
+  - 🛡️ 链式干净落地
+  - ☁️ 主订阅直连
 - name: ⚡ 自动高可用
   type: fallback
   proxies:
-  - ☁️ 小明云自动
-  - ✈️ 外部机场自动
+  - ☁️ 主订阅自动
+  - ✈️ 备用订阅自动
   url: https://www.gstatic.com/generate_204
   interval: 180
 - name: 🛡️ 链式干净落地
@@ -192,44 +193,44 @@ proxy-groups:
   proxies:
   - 🛡️ 链式自动
   use:
-  - xmyun-chain
+  - primary-chain
 - name: 🛡️ 链式自动
   type: url-test
   use:
-  - xmyun-chain
+  - primary-chain
   url: https://www.gstatic.com/generate_204
   interval: 180
   tolerance: 50
-- name: 🛫 外部机场前置
+- name: 🛫 备用订阅前置
   type: select
   proxies:
-  - ✈️ 外部机场自动
+  - ✈️ 备用订阅自动
   use:
-  - airport-ext
-- name: ☁️ 小明云直连
+  - secondary
+- name: ☁️ 主订阅直连
   type: select
   proxies:
-  - ☁️ 小明云自动
+  - ☁️ 主订阅自动
   use:
-  - xmyun-direct
-- name: ☁️ 小明云自动
+  - primary-direct
+- name: ☁️ 主订阅自动
   type: url-test
   use:
-  - xmyun-direct
+  - primary-direct
   exclude-filter: (?i)(CF兜底|移动专用|剩余流量|套餐到期|距离下次重置)
   url: https://www.gstatic.com/generate_204
   interval: 180
   tolerance: 50
-- name: ✈️ 外部机场
+- name: ✈️ 备用订阅
   type: select
   proxies:
-  - ✈️ 外部机场自动
+  - ✈️ 备用订阅自动
   use:
-  - airport-ext
-- name: ✈️ 外部机场自动
+  - secondary
+- name: ✈️ 备用订阅自动
   type: url-test
   use:
-  - airport-ext
+  - secondary
   exclude-filter: (?i)(剩余流量|套餐到期|官网|到期)
   url: https://www.gstatic.com/generate_204
   interval: 180
@@ -237,8 +238,8 @@ proxy-groups:
 - name: 🎯 手动选择
   type: select
   use:
-  - xmyun-direct
-  - airport-ext
+  - primary-direct
+  - secondary
 rules:
 - DOMAIN-SUFFIX,local,DIRECT
 - DOMAIN-SUFFIX,localhost,DIRECT

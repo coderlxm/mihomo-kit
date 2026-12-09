@@ -1,32 +1,125 @@
 #!/usr/bin/env bash
+set +x
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-REPO_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-SECRETS_FILE="${SECRETS_FILE:-$REPO_DIR/secrets.env}"
-TARGET_DIR="${TARGET_DIR:-$HOME/.config/mihomo}"
+repo="$(cd "$(dirname "$0")/.." && pwd)"
+target=mac
+secrets_file=${SECRETS_FILE:-"$repo/secrets.env"}
+output_dir=${TARGET_DIR:-}
+while (( $# )); do
+    case "$1" in
+        --target|--secrets-file|--output-dir)
+            (( $# >= 2 )) || { printf '参数缺少值。\n' >&2; exit 2; }
+            case "$1" in
+                --target) target=$2 ;;
+                --secrets-file) secrets_file=$2 ;;
+                --output-dir) output_dir=$2 ;;
+            esac
+            shift 2 ;;
+        -h|--help)
+            printf '用法  %s [--target mac|ios|android] [--secrets-file FILE] [--output-dir DIR]\n' "${0##*/}"
+            exit ;;
+        *) printf '未知参数。请使用 --help。\n' >&2; exit 2 ;;
+    esac
+done
+case "$target" in
+    mac|ios|android) ;;
+    *) printf '目标平台须为 mac、ios 或 android。\n' >&2; exit 2 ;;
+esac
+output_dir=${output_dir:-"$repo/output/$target"}
+command -v python3 >/dev/null || { printf '请先安装 Python 3。\n' >&2; exit 1; }
 
-if [[ ! -f "$SECRETS_FILE" ]]; then
-  echo "缺少 $SECRETS_FILE，请先执行: cp secrets.env.example secrets.env 并填入订阅链接" >&2
-  exit 1
-fi
+python3 - "$repo/templates" "$target" "$secrets_file" "$output_dir" <<'PY'
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import sys
+import tempfile
+from urllib.parse import urlsplit
 
-set -a
-source "$SECRETS_FILE"
-set +a
 
-if [[ -z "${XMYUN_SUB_URL:-}" || -z "${AIRPORT_EXT_SUB_URL:-}" ]]; then
-  echo "请在 $SECRETS_FILE 中填写 XMYUN_SUB_URL 和 AIRPORT_EXT_SUB_URL" >&2
-  exit 1
-fi
+def read_values(path):
+    values = {}
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        key, sep, value = line.partition("=")
+        key, value = key.strip(), value.strip()
+        if not sep or not re.fullmatch(r"[A-Z][A-Z0-9_]*", key) or key in values:
+            raise ValueError("secrets.env 每行须为唯一的 KEY=VALUE。")
+        if value[:1] in ('"', "'") and value.endswith(value[0]) and len(value) >= 2:
+            value = value[1:-1]
+        if any(ord(char) < 32 or ord(char) == 127 for char in value):
+            raise ValueError("secrets.env 的值含控制字符。")
+        values[key] = value
+    return values
 
-if [[ -z "${CONTROLLER_SECRET:-}" ]]; then
-  CONTROLLER_SECRET="$(/usr/bin/openssl rand -hex 16)"
-  echo "已自动生成 32 位随机 CONTROLLER_SECRET（未打印到终端）"
-fi
 
-mkdir -p "$TARGET_DIR" "$TARGET_DIR/proxies"
-chmod 700 "$TARGET_DIR/proxies"
+def check_url(value, key):
+    try:
+        parsed = urlsplit(value)
+        if parsed.scheme in ("https", "http") and parsed.hostname and not any(
+            char.isspace() for char in value
+        ):
+            return
+    except ValueError:
+        pass
+    raise ValueError(f"请在 secrets.env 填写有效的 {key}（HTTP 或 HTTPS）。")
 
-python3 -c 'import os, sys, pathlib; p = pathlib.Path(sys.argv[1]).read_text("utf-8"); r = p.replace("__XMYUN_SUB_URL__", os.environ["XMYUN_SUB_URL"]).replace("__AIRPORT_EXT_SUB_URL__", os.environ["AIRPORT_EXT_SUB_URL"]).replace("__CONTROLLER_SECRET__", os.environ["CONTROLLER_SECRET"]); o = pathlib.Path(sys.argv[2]); o.write_text(r, "utf-8"); os.chmod(o, 0o600)' "$REPO_DIR/config.template.yaml" "$TARGET_DIR/config.yaml"
-echo "已生成 $TARGET_DIR/config.yaml (0600)"
+
+def render():
+    templates, target, source, output = sys.argv[1:]
+    source = Path(source)
+    if not source.is_file():
+        raise ValueError("找不到 secrets.env，请先从示例复制并填写。")
+    values = read_values(source)
+    primary = values.get("PRIMARY_SUB_URL", values.get("XMYUN_SUB_URL", ""))
+    secondary = values.get("SECONDARY_SUB_URL", values.get("AIRPORT_EXT_SUB_URL", ""))
+    check_url(primary, "PRIMARY_SUB_URL")
+    if secondary:
+        check_url(secondary, "SECONDARY_SUB_URL")
+    mode = "dual" if secondary else "single"
+    template = {"mac": f"mac-{mode}", "ios": "ios-clashlite", "android": "android-clashmeta"}[target]
+    content = (Path(templates) / f"{template}.template.yaml").read_text(encoding="utf-8")
+    if target != "mac":
+        content = re.sub(r"(?m)^([ \t]*)# mihomo-kit:single (.*\n)", r"\1\2" if not secondary else "", content)
+        if secondary:
+            content = content.replace(" # mihomo-kit:dual", "")
+            content = re.sub(r"(?m)^# mihomo-kit:dual-(?:begin|end)\n", "", content)
+        else:
+            content = re.sub(r"(?m)^.* # mihomo-kit:dual\n", "", content)
+            content = re.sub(r"(?ms)^# mihomo-kit:dual-begin\n.*?^# mihomo-kit:dual-end\n", "", content)
+    replacements = {
+        "PRIMARY_SUB_URL": primary,
+        "SECONDARY_SUB_URL": secondary,
+        "CONTROLLER_SECRET": values.get("CONTROLLER_SECRET") or secrets.token_hex(24),
+    }
+    content = re.sub(r'"__(PRIMARY_SUB_URL|SECONDARY_SUB_URL|CONTROLLER_SECRET)__"',
+                     lambda match: json.dumps(replacements[match[1]], ensure_ascii=False), content)
+
+    output = Path(output)
+    os.umask(0o077)
+    output.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=".config-", dir=output)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(content)
+        os.replace(temporary, output / "config.yaml")
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+    print(f"已生成 {target}-{mode} 的 config.yaml（0600）。")
+
+
+try:
+    render()
+except ValueError as error:
+    if type(error) is ValueError:
+        sys.exit(str(error))
+    sys.exit("渲染失败，请检查文件编码。")
+except (OSError, KeyError):
+    sys.exit("渲染失败，请检查模板、输入文件和输出目录权限。")
+PY

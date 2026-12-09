@@ -1,0 +1,355 @@
+# 移动端同一模板支持单订阅与双订阅，请用渲染脚本生成。
+# ClashMetaForAndroid / Mihomo
+# VPN 与 DNS 拦截由 ClashMetaForAndroid 的 VPNService 管理。
+# 订阅与节点域名直接解析，Google Play 的 DNS 与流量跟随节点选择。
+# Google Play 下载规则置于国内直连规则之前。
+mode: rule
+log-level: silent
+ipv6: true
+unified-delay: true
+tcp-concurrent: true
+find-process-mode: 'off'
+profile:
+  store-fake-ip: true
+geodata-mode: true
+geo-auto-update: true
+geo-update-interval: 168
+geox-url:
+  geoip: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip-lite.dat
+  geosite: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat
+  mmdb: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/country-lite.mmdb
+sniffer:
+  enable: true
+  parse-pure-ip: true
+  sniff:
+    TLS:
+      ports:
+        - 443
+        - 8443
+    HTTP:
+      ports:
+        - 80
+        - 8080-8880
+    QUIC:
+      ports:
+        - 443
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  use-hosts: true
+  respect-rules: false
+  default-nameserver:
+    - system://
+    - 223.5.5.5
+    - 119.29.29.29
+  proxy-server-nameserver:
+    - system://
+    - https://223.5.5.5/dns-query
+  nameserver:
+    - https://223.5.5.5/dns-query
+    - https://doh.pub/dns-query
+  nameserver-policy:
+    +.lan: system://
+    +.local: system://
+    +.home.arpa: system://
+    +.in-addr.arpa: system://
+    +.ip6.arpa: system://
+    wifi.vivo.com.cn: system://
+    +.services.googleapis.cn:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.googleapis.cn:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.xn--ngstr-lra8j.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.gvt1.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.gvt2.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.gvt3.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.play.googleapis.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.play.google.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.play-fe.googleapis.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.dl.google.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.dl-ssl.google.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.android.apis.google.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.ggpht.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.play-lh.googleusercontent.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    geosite:cn,private:
+      - https://223.5.5.5/dns-query
+      - https://doh.pub/dns-query
+    geosite:geolocation-!cn:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.google.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.googleapis.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.openai.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.chatgpt.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.anthropic.com:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+    +.claude.ai:
+      - https://1.1.1.1/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+      - https://8.8.8.8/dns-query#%F0%9F%9A%80%20%E8%8A%82%E7%82%B9%E9%80%89%E6%8B%A9
+  fake-ip-filter:
+    - +.lan
+    - +.local
+    - +.home.arpa
+    - +.in-addr.arpa
+    - +.ip6.arpa
+    - wifi.vivo.com.cn
+    - connectivitycheck.gstatic.com
+    - connectivitycheck.android.com
+    - clients3.google.com
+    - '*.lan'
+    - '*.local'
+    - '*.localhost'
+    - '*.test'
+    - localhost.ptlogin2.qq.com
+    - +.stun.*.*
+    - +.stun.*.*.*
+    - +.stun.*.*.*.*
+    - time.*.com
+    - time.*.gov
+    - time.*.edu.cn
+    - ntp.*.com
+    - +.ntp.org.cn
+    - '*.msftconnecttest.com'
+    - '*.msftncsi.com'
+    - +.srv.nintendo.net
+    - +.stun.playstation.net
+    - xbox.*.*.microsoft.com
+    - '*.*.xboxlive.com'
+    - +.weixin.qq.com
+    - lens.l.google.com
+  prefer-h3: false
+  direct-nameserver:
+    - system://
+    - https://223.5.5.5/dns-query
+  direct-nameserver-follow-policy: false
+  fake-ip-filter-mode: blacklist
+proxy-providers:
+  primary-direct:
+    type: http
+    url: "__PRIMARY_SUB_URL__"
+    path: ./proxies/primary-direct.yaml
+    interval: 3600
+    header:
+      User-Agent:
+        - ClashMeta
+    exclude-filter: (?i)(剩余流量|套餐到期|距离下次重置|过滤掉)
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+      timeout: 5000
+      lazy: true
+    proxy: DIRECT
+# mihomo-kit:dual-begin
+  secondary:
+    type: http
+    url: "__SECONDARY_SUB_URL__"
+    path: ./proxies/secondary.yaml
+    interval: 3600
+    header:
+      User-Agent:
+        - ClashMeta
+    exclude-filter: (?i)(剩余流量|套餐到期|官网|到期|重置|网址|过滤掉)
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+      timeout: 5000
+      lazy: true
+    proxy: DIRECT
+  primary-chain:
+    type: http
+    url: "__PRIMARY_SUB_URL__"
+    path: ./proxies/primary-chain.yaml
+    interval: 3600
+    header:
+      User-Agent:
+        - ClashMeta
+    exclude-filter: (?i)(CF兜底|移动专用|剩余流量|套餐到期|距离下次重置|过滤掉)
+    override:
+      dialer-proxy: 🛫 备用订阅前置
+      additional-prefix: '[链式] '
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+      timeout: 5000
+      lazy: true
+    proxy: DIRECT
+    exclude-type: vless
+# mihomo-kit:dual-end
+proxy-groups:
+  - name: 🚀 节点选择
+    type: select
+    proxies:
+      # mihomo-kit:single - ☁️ 主订阅自动
+# mihomo-kit:dual-begin
+      - ⚡ 自动高可用
+      - 🛡️ 链式干净落地
+# mihomo-kit:dual-end
+      - ☁️ 主订阅直连
+      - ✈️ 备用订阅 # mihomo-kit:dual
+      - 🎯 手动选择
+      - DIRECT
+  - name: 🤖 AI 专用
+    type: select
+    proxies:
+      - 🚀 节点选择
+      - 🛡️ 链式干净落地 # mihomo-kit:dual
+      - ☁️ 主订阅直连
+# mihomo-kit:dual-begin
+  - name: ⚡ 自动高可用
+    type: fallback
+    proxies:
+      - ☁️ 主订阅自动
+      - ✈️ 备用订阅自动
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    lazy: true
+  - name: 🛡️ 链式干净落地
+    type: select
+    proxies:
+      - 🛡️ 链式自动
+    use:
+      - primary-chain
+  - name: 🛡️ 链式自动
+    type: url-test
+    use:
+      - primary-chain
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+  - name: 🛫 备用订阅前置
+    type: select
+    proxies:
+      - ✈️ 备用订阅自动
+    use:
+      - secondary
+# mihomo-kit:dual-end
+  - name: ☁️ 主订阅直连
+    type: select
+    proxies:
+      - ☁️ 主订阅自动
+    use:
+      - primary-direct
+  - name: ☁️ 主订阅自动
+    type: url-test
+    use:
+      - primary-direct
+    exclude-filter: (?i)(CF兜底|移动专用|剩余流量|套餐到期|距离下次重置)
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+# mihomo-kit:dual-begin
+  - name: ✈️ 备用订阅
+    type: select
+    proxies:
+      - ✈️ 备用订阅自动
+    use:
+      - secondary
+  - name: ✈️ 备用订阅自动
+    type: url-test
+    use:
+      - secondary
+    exclude-filter: (?i)(剩余流量|套餐到期|官网|到期)
+    url: https://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+    lazy: true
+# mihomo-kit:dual-end
+  - name: 🎯 手动选择
+    type: select
+    use:
+      - primary-direct
+      - secondary # mihomo-kit:dual
+rules:
+  - DOMAIN-SUFFIX,services.googleapis.cn,🚀 节点选择
+  - DOMAIN-SUFFIX,googleapis.cn,🚀 节点选择
+  - DOMAIN-SUFFIX,xn--ngstr-lra8j.com,🚀 节点选择
+  - DOMAIN-SUFFIX,gvt1.com,🚀 节点选择
+  - DOMAIN-SUFFIX,gvt2.com,🚀 节点选择
+  - DOMAIN-SUFFIX,gvt3.com,🚀 节点选择
+  - DOMAIN-SUFFIX,play.googleapis.com,🚀 节点选择
+  - DOMAIN-SUFFIX,play.google.com,🚀 节点选择
+  - DOMAIN-SUFFIX,play-fe.googleapis.com,🚀 节点选择
+  - DOMAIN-SUFFIX,dl.google.com,🚀 节点选择
+  - DOMAIN-SUFFIX,dl-ssl.google.com,🚀 节点选择
+  - DOMAIN-SUFFIX,android.apis.google.com,🚀 节点选择
+  - DOMAIN-SUFFIX,ggpht.com,🚀 节点选择
+  - DOMAIN-SUFFIX,play-lh.googleusercontent.com,🚀 节点选择
+  - DOMAIN,wifi.vivo.com.cn,DIRECT
+  - DOMAIN-SUFFIX,home.arpa,DIRECT
+  - DOMAIN-SUFFIX,local,DIRECT
+  - DOMAIN-SUFFIX,localhost,DIRECT
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,17.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,198.18.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,224.0.0.0/4,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,openai.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,chatgpt.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,oaistatic.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,oaiusercontent.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,anthropic.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,claude.ai,🤖 AI 专用
+  - DOMAIN-SUFFIX,claude.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,gemini.google.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,ai.google.dev,🤖 AI 专用
+  - DOMAIN-SUFFIX,aistudio.google.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,perplexity.ai,🤖 AI 专用
+  - DOMAIN-SUFFIX,cursor.sh,🤖 AI 专用
+  - DOMAIN-SUFFIX,cursor.com,🤖 AI 专用
+  - GEOSITE,geolocation-!cn,🚀 节点选择
+  - GEOSITE,cn,DIRECT
+  - DOMAIN-SUFFIX,cn,DIRECT
+  - DOMAIN-KEYWORD,-cn,DIRECT
+  - GEOIP,CN,DIRECT
+  - MATCH,🚀 节点选择
+geodata-loader: memconservative

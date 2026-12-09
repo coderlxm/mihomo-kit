@@ -1,0 +1,283 @@
+# 旧 secrets.env 变量 XMYUN_SUB_URL、AIRPORT_EXT_SUB_URL 分别映射到主订阅、备用订阅。
+mixed-port: 7890
+allow-lan: true
+bind-address: "*"
+mode: rule
+log-level: info
+ipv6: true
+unified-delay: true
+tcp-concurrent: true
+find-process-mode: strict
+external-controller: 127.0.0.1:9090
+external-ui: ui
+secret: "__CONTROLLER_SECRET__"
+profile:
+  store-selected: true
+  store-fake-ip: true
+geodata-mode: true
+geo-auto-update: true
+geo-update-interval: 24
+geox-url:
+  geoip: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.dat
+  geosite: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geosite.dat
+  mmdb: https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@release/geoip.metadb
+tun:
+  enable: true
+  stack: mixed
+  auto-route: true
+  auto-detect-interface: true
+  strict-route: true
+  dns-hijack:
+  - any:53
+  - tcp://any:53
+  route-exclude-address:
+  - 169.254.0.0/16
+  - fe80::/10
+sniffer:
+  enable: true
+  parse-pure-ip: true
+  sniff:
+    TLS:
+      ports:
+      - 443
+      - 8443
+    HTTP:
+      ports:
+      - 80
+      - 8080-8880
+    QUIC:
+      ports:
+      - 443
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  use-hosts: true
+  respect-rules: true
+  default-nameserver:
+  - 223.5.5.5
+  - 119.29.29.29
+  proxy-server-nameserver:
+  - 223.5.5.5
+  - 119.29.29.29
+  - https://dns.alidns.com/dns-query
+  nameserver:
+  - https://doh.pub/dns-query
+  - https://dns.alidns.com/dns-query
+  nameserver-policy:
+    geosite:cn,private:
+    - https://doh.pub/dns-query
+    - https://dns.alidns.com/dns-query
+    geosite:geolocation-!cn: &id001
+    - https://cloudflare-dns.com/dns-query
+    - https://dns.google/dns-query
+    +.google.com: *id001
+    +.googleapis.com: *id001
+    +.googleapis.cn: *id001
+    +.openai.com: *id001
+    +.chatgpt.com: *id001
+    +.anthropic.com: *id001
+    +.claude.ai: *id001
+  fake-ip-filter:
+  - '*.lan'
+  - '*.local'
+  - '*.localhost'
+  - '*.test'
+  - localhost.ptlogin2.qq.com
+  - +.stun.*.*
+  - +.stun.*.*.*
+  - +.stun.*.*.*.*
+  - time.*.com
+  - time.*.gov
+  - time.*.edu.cn
+  - time.*.apple.com
+  - ntp.*.com
+  - +.ntp.org.cn
+  - '*.msftconnecttest.com'
+  - '*.msftncsi.com'
+  - connectivitycheck.gstatic.com
+  - +.srv.nintendo.net
+  - +.stun.playstation.net
+  - xbox.*.*.microsoft.com
+  - '*.*.xboxlive.com'
+  - +.weixin.qq.com
+  - mesu.apple.com
+  - swscan.apple.com
+  - swquery.apple.com
+  - swdownload.apple.com
+  - swcdn.apple.com
+  - swdist.apple.com
+  - lens.l.google.com
+proxy-providers:
+  primary-direct:
+    type: http
+    url: "__PRIMARY_SUB_URL__"
+    path: ./proxies/primary-direct.yaml
+    interval: 3600
+    header:
+      User-Agent:
+      - ClashMeta
+    exclude-filter: (?i)(剩余流量|套餐到期|距离下次重置|过滤掉)
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 180
+      timeout: 5000
+      lazy: false
+    proxy: DIRECT
+  secondary:
+    type: http
+    url: "__SECONDARY_SUB_URL__"
+    path: ./proxies/secondary.yaml
+    interval: 3600
+    header:
+      User-Agent:
+      - ClashMeta
+    exclude-filter: (?i)(剩余流量|套餐到期|官网|到期|重置|网址|过滤掉)
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 180
+      timeout: 5000
+      lazy: false
+    proxy: DIRECT
+  primary-chain:
+    type: http
+    url: "__PRIMARY_SUB_URL__"
+    path: ./proxies/primary-chain.yaml
+    interval: 3600
+    header:
+      User-Agent:
+      - ClashMeta
+    exclude-filter: (?i)(CF兜底|移动专用|剩余流量|套餐到期|距离下次重置|过滤掉)
+    override:
+      dialer-proxy: 🛫 备用订阅前置
+      additional-prefix: '[链式] '
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+      timeout: 5000
+      lazy: false
+    proxy: DIRECT
+    exclude-type: vless
+proxy-groups:
+- name: 🚀 节点选择
+  type: select
+  proxies:
+  - ⚡ 自动高可用
+  - 🛡️ 链式干净落地
+  - ☁️ 主订阅直连
+  - ✈️ 备用订阅
+  - 🎯 手动选择
+  - DIRECT
+- name: 🤖 AI 专用
+  type: select
+  proxies:
+  - 🚀 节点选择
+  - 🛡️ 链式干净落地
+  - ☁️ 主订阅直连
+- name: ⚡ 自动高可用
+  type: fallback
+  proxies:
+  - ☁️ 主订阅自动
+  - ✈️ 备用订阅自动
+  url: https://www.gstatic.com/generate_204
+  interval: 180
+- name: 🛡️ 链式干净落地
+  type: select
+  proxies:
+  - 🛡️ 链式自动
+  use:
+  - primary-chain
+- name: 🛡️ 链式自动
+  type: url-test
+  use:
+  - primary-chain
+  url: https://www.gstatic.com/generate_204
+  interval: 180
+  tolerance: 50
+- name: 🛫 备用订阅前置
+  type: select
+  proxies:
+  - ✈️ 备用订阅自动
+  use:
+  - secondary
+- name: ☁️ 主订阅直连
+  type: select
+  proxies:
+  - ☁️ 主订阅自动
+  use:
+  - primary-direct
+- name: ☁️ 主订阅自动
+  type: url-test
+  use:
+  - primary-direct
+  exclude-filter: (?i)(CF兜底|移动专用|剩余流量|套餐到期|距离下次重置)
+  url: https://www.gstatic.com/generate_204
+  interval: 180
+  tolerance: 50
+- name: ✈️ 备用订阅
+  type: select
+  proxies:
+  - ✈️ 备用订阅自动
+  use:
+  - secondary
+- name: ✈️ 备用订阅自动
+  type: url-test
+  use:
+  - secondary
+  exclude-filter: (?i)(剩余流量|套餐到期|官网|到期)
+  url: https://www.gstatic.com/generate_204
+  interval: 180
+  tolerance: 50
+- name: 🎯 手动选择
+  type: select
+  use:
+  - primary-direct
+  - secondary
+rules:
+- DOMAIN-SUFFIX,local,DIRECT
+- DOMAIN-SUFFIX,localhost,DIRECT
+- IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+- IP-CIDR,17.0.0.0/8,DIRECT,no-resolve
+- IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+- IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+- IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+- IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+- IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+- IP-CIDR,198.18.0.0/16,DIRECT,no-resolve
+- IP-CIDR,224.0.0.0/4,DIRECT,no-resolve
+- IP-CIDR6,::1/128,DIRECT,no-resolve
+- IP-CIDR6,fc00::/7,DIRECT,no-resolve
+- IP-CIDR6,fe80::/10,DIRECT,no-resolve
+- DOMAIN-SUFFIX,openai.com,🤖 AI 专用
+- DOMAIN-SUFFIX,chatgpt.com,🤖 AI 专用
+- DOMAIN-SUFFIX,oaistatic.com,🤖 AI 专用
+- DOMAIN-SUFFIX,oaiusercontent.com,🤖 AI 专用
+- DOMAIN-SUFFIX,anthropic.com,🤖 AI 专用
+- DOMAIN-SUFFIX,claude.ai,🤖 AI 专用
+- DOMAIN-SUFFIX,claude.com,🤖 AI 专用
+- DOMAIN-SUFFIX,gemini.google.com,🤖 AI 专用
+- DOMAIN-SUFFIX,generativelanguage.googleapis.com,🤖 AI 专用
+- DOMAIN-SUFFIX,ai.google.dev,🤖 AI 专用
+- DOMAIN-SUFFIX,aistudio.google.com,🤖 AI 专用
+- DOMAIN-SUFFIX,perplexity.ai,🤖 AI 专用
+- DOMAIN-SUFFIX,cursor.sh,🤖 AI 专用
+- DOMAIN-SUFFIX,cursor.com,🤖 AI 专用
+- DOMAIN-SUFFIX,googleapis.cn,🚀 节点选择
+- DOMAIN-SUFFIX,xn--ngstr-lra8j.com,🚀 节点选择
+- DOMAIN-SUFFIX,gvt1.com,🚀 节点选择
+- DOMAIN-SUFFIX,gvt2.com,🚀 节点选择
+- DOMAIN-SUFFIX,gvt3.com,🚀 节点选择
+- DOMAIN-SUFFIX,services.googleapis.cn,🚀 节点选择
+- DOMAIN-SUFFIX,play.googleapis.com,🚀 节点选择
+- DOMAIN-SUFFIX,play.google.com,🚀 节点选择
+- GEOSITE,geolocation-!cn,🚀 节点选择
+- GEOSITE,cn,DIRECT
+- DOMAIN-SUFFIX,cn,DIRECT
+- DOMAIN-KEYWORD,-cn,DIRECT
+- GEOIP,CN,DIRECT
+- MATCH,🚀 节点选择

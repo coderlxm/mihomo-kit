@@ -1,0 +1,430 @@
+# 移动端同一模板支持单订阅与双订阅，请用渲染脚本生成。
+# Clash Lite / iOS Network Extension
+mode: rule
+log-level: silent
+ipv6: true
+unified-delay: true
+tcp-concurrent: false
+keep-alive-idle: 120
+keep-alive-interval: 60
+geodata-loader: memconservative
+geo-auto-update: false
+
+# 保留策略选择。Fake-IP 映射仅在内存中保存。
+profile:
+  store-selected: true
+  store-fake-ip: false
+sniffer:
+  enable: false
+
+# 公网使用 DoH。局域网域名交给系统解析。
+dns:
+  enable: true
+  ipv6: true
+  respect-rules: true
+  prefer-h3: false
+  cache-algorithm: lru
+  cache-max-size: 1024
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-range6: fdfe:dcba:9876::1/64
+  fake-ip-filter-mode: blacklist
+  fake-ip-filter:
+    - +.local
+    - +.lan
+    - +.home.arpa
+    - +.internal
+    - +.localhost
+    - +.push.apple.com
+    - +.icloud.com
+    - +.icloud.com.cn
+    - +.icloud-content.com
+    - +.apple-cloudkit.com
+    - +.me.com
+    - +.weixin.qq.com
+    - +.wechat.com
+    - +.weixinbridge.com
+    - +.wx.qq.com
+    - +.wxapp.tc.qq.com
+    - +.qpic.cn
+    - captive.apple.com
+    - time.apple.com
+    - time-ios.apple.com
+    - time-macos.apple.com
+    - pool.ntp.org
+    - ntp.org
+    - time.cloudflare.com
+    - time.google.com
+    - account.apple.com
+    - appleid.apple.com
+    - appleid.cdn-apple.com
+    - gsa.apple.com
+    - idmsa.apple.com
+    - setup.icloud.com
+    - albert.apple.com
+    - identity.apple.com
+    - static.ips.apple.com
+    - ess.apple.com
+    - init.ess.apple.com
+    - facetime.apple.com
+    - +.in-addr.arpa
+    - +.ip6.arpa
+    - stun.*
+    - stun.*.*
+    - stun.*.*.*
+    - stun.*.*.*.*
+    - stun1.*.*
+    - stun2.*.*
+    - '*.stun.*.*'
+    - +.stun.l.google.com
+    - +.stun.qq.com
+    - +.stun.twilio.com
+    - +.stun.cloudflare.com
+    - +.stun.miwifi.com
+    - '*.lan'
+    - '*.local'
+    - '*.localhost'
+    - '*.test'
+    - localhost.ptlogin2.qq.com
+    - +.stun.*.*
+    - +.stun.*.*.*
+    - +.stun.*.*.*.*
+    - time.*.com
+    - time.*.gov
+    - time.*.edu.cn
+    - time.*.apple.com
+    - ntp.*.com
+    - +.ntp.org.cn
+    - '*.msftconnecttest.com'
+    - '*.msftncsi.com'
+    - connectivitycheck.gstatic.com
+    - +.srv.nintendo.net
+    - +.stun.playstation.net
+    - xbox.*.*.microsoft.com
+    - '*.*.xboxlive.com'
+    - mesu.apple.com
+    - swscan.apple.com
+    - swquery.apple.com
+    - swdownload.apple.com
+    - swcdn.apple.com
+    - swdist.apple.com
+    - lens.l.google.com
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+    - 2400:3200::1
+  nameserver: &id001
+    - https://dns.alidns.com/dns-query#DIRECT
+    - https://doh.pub/dns-query#DIRECT
+  proxy-server-nameserver: *id001
+  direct-nameserver: *id001
+  direct-nameserver-follow-policy: false
+  nameserver-policy:
+    +.local: system
+    +.lan: system
+    +.home.arpa: system
+    +.internal: system
+    +.localhost: system
+    +.in-addr.arpa: system
+    +.ip6.arpa: system
+    captive.apple.com:
+      - udp://223.5.5.5#DIRECT
+      - udp://119.29.29.29#DIRECT
+    +.push.apple.com: *id001
+    +.icloud.com: *id001
+    +.icloud.com.cn: *id001
+    +.icloud-content.com: *id001
+    +.apple-cloudkit.com: *id001
+    +.me.com: *id001
+    +.weixin.qq.com: *id001
+    +.wechat.com: *id001
+    +.weixinbridge.com: *id001
+    +.wx.qq.com: *id001
+    +.wxapp.tc.qq.com: *id001
+    +.qpic.cn: *id001
+    time.apple.com: *id001
+    time-ios.apple.com: *id001
+    time-macos.apple.com: *id001
+    pool.ntp.org: *id001
+    ntp.org: *id001
+    time.cloudflare.com: *id001
+    time.google.com: *id001
+    account.apple.com: *id001
+    appleid.apple.com: *id001
+    appleid.cdn-apple.com: *id001
+    gsa.apple.com: *id001
+    idmsa.apple.com: *id001
+    setup.icloud.com: *id001
+    albert.apple.com: *id001
+    identity.apple.com: *id001
+    static.ips.apple.com: *id001
+    ess.apple.com: *id001
+    init.ess.apple.com: *id001
+    facetime.apple.com: *id001
+    +.google.com: &id002
+      - https://cloudflare-dns.com/dns-query#🚀 节点选择
+      - https://dns.google/dns-query#🚀 节点选择
+    +.googleapis.com: *id002
+    +.googleapis.cn: *id002
+    +.openai.com: *id002
+    +.chatgpt.com: *id002
+    +.anthropic.com: *id002
+    +.claude.ai: *id002
+    rule-set:non-cn-domain: *id002
+
+# 订阅使用直连更新。已使用的节点每 600 秒探测一次。
+proxy-providers:
+  primary-direct:
+    type: http
+    url: "__PRIMARY_SUB_URL__"
+    path: ./proxies/primary-direct.yaml
+    interval: 7200
+    header:
+      User-Agent:
+        - ClashMeta
+    exclude-filter: (?i)(剩余流量|套餐到期|距离下次重置|过滤掉)
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+      expected-status: 204
+    proxy: DIRECT
+# mihomo-kit:dual-begin
+  secondary:
+    type: http
+    url: "__SECONDARY_SUB_URL__"
+    path: ./proxies/secondary.yaml
+    interval: 7200
+    header:
+      User-Agent:
+        - ClashMeta
+    exclude-filter: (?i)(剩余流量|套餐到期|官网|到期|重置|网址|过滤掉)
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+      expected-status: 204
+    proxy: DIRECT
+  primary-chain:
+    type: http
+    url: "__PRIMARY_SUB_URL__"
+    path: ./proxies/primary-chain.yaml
+    interval: 7200
+    header:
+      User-Agent:
+        - ClashMeta
+    exclude-filter: (?i)(CF兜底|移动专用|剩余流量|套餐到期|距离下次重置|过滤掉)
+    override:
+      dialer-proxy: 🛫 备用订阅前置
+      additional-prefix: '[链式] '
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 600
+      timeout: 5000
+      lazy: true
+      expected-status: 204
+    proxy: DIRECT
+    exclude-type: vless
+# mihomo-kit:dual-end
+
+# AI 默认跟随节点选择。
+proxy-groups:
+  - name: 🚀 节点选择
+    type: select
+    proxies:
+      # mihomo-kit:single - ☁️ 主订阅自动
+# mihomo-kit:dual-begin
+      - ⚡ 自动高可用
+      - 🛡️ 链式干净落地
+# mihomo-kit:dual-end
+      - ☁️ 主订阅直连
+      - ✈️ 备用订阅 # mihomo-kit:dual
+      - 🎯 手动选择
+      - DIRECT
+  - name: 🤖 AI 专用
+    type: select
+    proxies:
+      - 🚀 节点选择
+      - 🛡️ 链式干净落地 # mihomo-kit:dual
+      - ☁️ 主订阅直连
+# mihomo-kit:dual-begin
+  - name: ⚡ 自动高可用
+    type: fallback
+    proxies:
+      - ☁️ 主订阅自动
+      - ✈️ 备用订阅自动
+    url: https://www.gstatic.com/generate_204
+    interval: 600
+    lazy: true
+    expected-status: 204
+  - name: 🛡️ 链式干净落地
+    type: select
+    proxies:
+      - 🛡️ 链式自动
+    use:
+      - primary-chain
+  - name: 🛡️ 链式自动
+    type: url-test
+    use:
+      - primary-chain
+    url: https://www.gstatic.com/generate_204
+    interval: 600
+    tolerance: 50
+    lazy: true
+    expected-status: 204
+  - name: 🛫 备用订阅前置
+    type: select
+    proxies:
+      - ✈️ 备用订阅自动
+    use:
+      - secondary
+# mihomo-kit:dual-end
+  - name: ☁️ 主订阅直连
+    type: select
+    proxies:
+      - ☁️ 主订阅自动
+    use:
+      - primary-direct
+  - name: ☁️ 主订阅自动
+    type: url-test
+    use:
+      - primary-direct
+    exclude-filter: (?i)(CF兜底|移动专用|剩余流量|套餐到期|距离下次重置)
+    url: https://www.gstatic.com/generate_204
+    interval: 600
+    tolerance: 50
+    lazy: true
+    expected-status: 204
+# mihomo-kit:dual-begin
+  - name: ✈️ 备用订阅
+    type: select
+    proxies:
+      - ✈️ 备用订阅自动
+    use:
+      - secondary
+  - name: ✈️ 备用订阅自动
+    type: url-test
+    use:
+      - secondary
+    exclude-filter: (?i)(剩余流量|套餐到期|官网|到期)
+    url: https://www.gstatic.com/generate_204
+    interval: 600
+    tolerance: 50
+    lazy: true
+    expected-status: 204
+# mihomo-kit:dual-end
+  - name: 🎯 手动选择
+    type: select
+    use:
+      - primary-direct
+      - secondary # mihomo-kit:dual
+
+# 独立 MRS 规则集按天更新。
+rule-providers:
+  non-cn-domain:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/geolocation-!cn.mrs
+    path: ./rule-providers/non-cn-domain.mrs
+    interval: 86400
+    proxy: DIRECT
+  cn-domain:
+    type: http
+    behavior: domain
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/cn.mrs
+    path: ./rule-providers/cn-domain.mrs
+    interval: 86400
+    proxy: DIRECT
+  cn-ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geoip/cn.mrs
+    path: ./rule-providers/cn-ip.mrs
+    interval: 86400
+    proxy: DIRECT
+rules:
+  - DOMAIN-SUFFIX,local,DIRECT
+  - DOMAIN-SUFFIX,lan,DIRECT
+  - DOMAIN-SUFFIX,home.arpa,DIRECT
+  - DOMAIN-SUFFIX,internal,DIRECT
+  - DOMAIN-SUFFIX,localhost,DIRECT
+  - DOMAIN-SUFFIX,push.apple.com,DIRECT
+  - DOMAIN-SUFFIX,icloud.com,DIRECT
+  - DOMAIN-SUFFIX,icloud.com.cn,DIRECT
+  - DOMAIN-SUFFIX,icloud-content.com,DIRECT
+  - DOMAIN-SUFFIX,apple-cloudkit.com,DIRECT
+  - DOMAIN-SUFFIX,me.com,DIRECT
+  - DOMAIN-SUFFIX,weixin.qq.com,DIRECT
+  - DOMAIN-SUFFIX,wechat.com,DIRECT
+  - DOMAIN-SUFFIX,weixinbridge.com,DIRECT
+  - DOMAIN-SUFFIX,wx.qq.com,DIRECT
+  - DOMAIN-SUFFIX,wxapp.tc.qq.com,DIRECT
+  - DOMAIN-SUFFIX,qpic.cn,DIRECT
+  - DOMAIN,captive.apple.com,DIRECT
+  - DOMAIN,time.apple.com,DIRECT
+  - DOMAIN,time-ios.apple.com,DIRECT
+  - DOMAIN,time-macos.apple.com,DIRECT
+  - DOMAIN,pool.ntp.org,DIRECT
+  - DOMAIN,ntp.org,DIRECT
+  - DOMAIN,time.cloudflare.com,DIRECT
+  - DOMAIN,time.google.com,DIRECT
+  - DOMAIN,account.apple.com,DIRECT
+  - DOMAIN,appleid.apple.com,DIRECT
+  - DOMAIN,appleid.cdn-apple.com,DIRECT
+  - DOMAIN,gsa.apple.com,DIRECT
+  - DOMAIN,idmsa.apple.com,DIRECT
+  - DOMAIN,setup.icloud.com,DIRECT
+  - DOMAIN,albert.apple.com,DIRECT
+  - DOMAIN,identity.apple.com,DIRECT
+  - DOMAIN,static.ips.apple.com,DIRECT
+  - DOMAIN,ess.apple.com,DIRECT
+  - DOMAIN,init.ess.apple.com,DIRECT
+  - DOMAIN,facetime.apple.com,DIRECT
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,17.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,100.64.0.0/10,DIRECT,no-resolve
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,169.254.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,198.18.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,224.0.0.0/4,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,openai.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,chatgpt.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,oaistatic.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,oaiusercontent.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,anthropic.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,claude.ai,🤖 AI 专用
+  - DOMAIN-SUFFIX,claude.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,gemini.google.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,generativelanguage.googleapis.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,ai.google.dev,🤖 AI 专用
+  - DOMAIN-SUFFIX,aistudio.google.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,perplexity.ai,🤖 AI 专用
+  - DOMAIN-SUFFIX,cursor.sh,🤖 AI 专用
+  - DOMAIN-SUFFIX,cursor.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,googleapis.cn,🚀 节点选择
+  - DOMAIN-SUFFIX,xn--ngstr-lra8j.com,🚀 节点选择
+  - DOMAIN-SUFFIX,gvt1.com,🚀 节点选择
+  - DOMAIN-SUFFIX,gvt2.com,🚀 节点选择
+  - DOMAIN-SUFFIX,gvt3.com,🚀 节点选择
+  - DOMAIN-SUFFIX,services.googleapis.cn,🚀 节点选择
+  - DOMAIN-SUFFIX,play.googleapis.com,🚀 节点选择
+  - DOMAIN-SUFFIX,play.google.com,🚀 节点选择
+  - RULE-SET,non-cn-domain,🚀 节点选择
+  - RULE-SET,cn-domain,DIRECT
+  - DOMAIN-SUFFIX,cn,DIRECT
+  - DOMAIN-KEYWORD,-cn,DIRECT
+  - RULE-SET,cn-ip,DIRECT
+  - MATCH,🚀 节点选择

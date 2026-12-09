@@ -1,224 +1,54 @@
 #!/usr/bin/env bash
+set +x
 set -euo pipefail
 
-LABEL="system/com.xiaoming.mihomo"
-PLIST_DST="/Library/LaunchDaemons/com.xiaoming.mihomo.plist"
-SUDOERS_DST="/etc/sudoers.d/mihomo-ctl"
-SYS_BIN="/usr/local/bin/mihomo"
-LOCAL_BIN="$HOME/.local/bin/mihomo"
-CONF_DIR="$HOME/.config/mihomo"
-CONF_FILE="$CONF_DIR/config.yaml"
-LOG_FILE="$CONF_DIR/mihomo.log"
-CONTROLLER="127.0.0.1:9090"
-
-usage() {
-    cat <<USAGE
-Usage: mihomo-ctl {start|stop|restart|status|ui|logs}
-USAGE
-}
-
-get_bin() {
-    if [[ -x "$SYS_BIN" ]]; then
-        echo "$SYS_BIN"
-    else
-        echo "$LOCAL_BIN"
-    fi
-}
-
-get_pid() {
-    pgrep -f "mihomo -d ${CONF_DIR}$" | head -n 1 || true
-}
-
-check_shadowrocket() {
-    if pgrep -x MacPacketTunnel >/dev/null 2>&1; then
-        echo "Error: Shadowrocket TUN (MacPacketTunnel) is currently active." >&2
-        echo "Please disconnect Shadowrocket first to avoid dual-TUN routing conflicts, then run 'mihomo-ctl start' again." >&2
-        exit 1
-    fi
-}
-
-check_installed() {
-    if [[ ! -x "$SYS_BIN" ]] || [[ ! -f "$PLIST_DST" ]] || [[ ! -f "$SUDOERS_DST" ]]; then
-        echo "System LaunchDaemon, root binary (/usr/local/bin/mihomo), or sudoers rule is not installed yet." >&2
-        echo "Run once in Terminal:" >&2
-        echo "  sudo bash $HOME/.config/mihomo/system/install.sh" >&2
-        exit 1
-    fi
-}
-
-validate_config() {
-    local bin
-    bin="$(get_bin)"
-    "$bin" -t -d "$CONF_DIR"
-}
-
-rotate_log_if_large() {
-    if [[ -f "$LOG_FILE" ]]; then
-        local sz
-        sz=$(stat -f%z "$LOG_FILE" 2>/dev/null || echo 0)
-        if (( sz > 10485760 )); then
-            mv -f "$LOG_FILE" "${LOG_FILE}.1"
-        fi
-    fi
-}
-
-query_api() {
-    local path="$1"
-    python3 - "$CONF_FILE" "http://${CONTROLLER}${path}" <<'PY'
-import sys, urllib.request, yaml
-conf_path, url = sys.argv[1], sys.argv[2]
-with open(conf_path, "r", encoding="utf-8") as f:
-    cfg = yaml.safe_load(f) or {}
-secret = str(cfg.get("secret") or "")
-opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-req = urllib.request.Request(url)
-if secret:
-    req.add_header("Authorization", f"Bearer {secret}")
-with opener.open(req, timeout=2) as resp:
-    sys.stdout.write(resp.read().decode("utf-8"))
-PY
-}
-
-wait_ready() {
-    local i
-    for i in $(seq 1 20); do
-        if query_api "/version" >/dev/null 2>&1; then
-            return 0
-        fi
-        sleep 0.4
-    done
-    return 1
-}
-
-cmd_start() {
-    check_shadowrocket
-    check_installed
-    if [[ -n "$(get_pid)" ]] && query_api "/version" >/dev/null 2>&1; then
-        echo "mihomo is already running."
-        cmd_status
-        return 0
-    fi
-    validate_config
-    rotate_log_if_large
-    if sudo -n /bin/launchctl print "$LABEL" >/dev/null 2>&1; then
-        sudo -n /bin/launchctl kickstart -k "$LABEL"
-    else
-        sudo -n /bin/launchctl bootstrap system "$PLIST_DST"
-    fi
-    if wait_ready; then
-        echo "mihomo started."
-        cmd_status
-    else
-        echo "Error: mihomo failed to respond on http://${CONTROLLER} within timeout. Check: mihomo-ctl logs" >&2
-        exit 1
-    fi
-}
-
-cmd_stop() {
-    check_installed
-    if sudo -n /bin/launchctl print "$LABEL" >/dev/null 2>&1; then
-        sudo -n /bin/launchctl bootout "$LABEL"
-    fi
-    local i
-    for i in $(seq 1 18); do
-        if [[ -z "$(get_pid)" ]]; then
-            echo "mihomo stopped."
-            return 0
-        fi
-        sleep 0.3
-    done
-    echo "Error: mihomo process failed to stop within timeout (PID $(get_pid))." >&2
-    exit 1
-}
-
-cmd_restart() {
-    check_shadowrocket
-    check_installed
-    validate_config
-    rotate_log_if_large
-    if sudo -n /bin/launchctl print "$LABEL" >/dev/null 2>&1; then
-        sudo -n /bin/launchctl kickstart -k "$LABEL"
-    else
-        sudo -n /bin/launchctl bootstrap system "$PLIST_DST"
-    fi
-    if wait_ready; then
-        echo "mihomo restarted."
-        cmd_status
-    else
-        echo "Error: mihomo failed to respond after restart. Check: mihomo-ctl logs" >&2
-        exit 1
-    fi
-}
-
-cmd_status() {
-    local pid def_if
-    pid="$(get_pid)"
-    def_if=$(route -n get default 2>/dev/null | awk '/interface:/{print $2}' || true)
-    if [[ -n "$pid" ]]; then
-        echo "Process : running (PID $pid)"
-    else
-        echo "Process : stopped"
-    fi
-    if [[ -n "$def_if" ]]; then
-        echo "Default : $def_if"
-    fi
-    if pgrep -x MacPacketTunnel >/dev/null 2>&1; then
-        echo "Conflict: Shadowrocket TUN (MacPacketTunnel) is ACTIVE"
-    fi
-    if [[ -n "$pid" ]]; then
-        python3 - "$CONF_FILE" "http://${CONTROLLER}/proxies" <<'PY' || echo "API     : unreachable (http://${CONTROLLER})"
-import json, sys, urllib.request, yaml
-conf_path, url = sys.argv[1], sys.argv[2]
-with open(conf_path, "r", encoding="utf-8") as f:
-    cfg = yaml.safe_load(f) or {}
-secret = str(cfg.get("secret") or "")
-opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-req = urllib.request.Request(url)
-if secret:
-    req.add_header("Authorization", f"Bearer {secret}")
-with opener.open(req, timeout=2) as resp:
-    data = json.load(resp).get("proxies", {})
-for g in ["🚀 节点选择", "⚡ 自动高可用", "🛡️ 链式干净落地", "🛡️ 链式自动", "🤖 AI 专用"]:
-    if g in data:
-        print(f"Group   : {g} -> {data[g].get('now', '-')}")
-PY
-    else
-        echo "API     : unreachable (http://${CONTROLLER})"
-    fi
-}
-
-cmd_ui() {
-    if ! query_api "/version" >/dev/null 2>&1; then
-        echo "Warning: mihomo controller http://${CONTROLLER} is not running (run 'mihomo-ctl start' first)." >&2
-    fi
-    python3 - "$CONF_FILE" <<'PY'
-import subprocess, sys, yaml
-conf_path = sys.argv[1]
-with open(conf_path, "r", encoding="utf-8") as f:
-    cfg = yaml.safe_load(f) or {}
-secret = str(cfg.get("secret") or "")
-if secret:
-    subprocess.run(["pbcopy"], input=secret.encode("utf-8"), check=True)
-    print("Opened http://127.0.0.1:9090/ui (controller secret copied to clipboard).")
-else:
-    print("Opened http://127.0.0.1:9090/ui")
-subprocess.run(["open", "http://127.0.0.1:9090/ui"], check=True)
-PY
-}
-
-cmd_logs() {
-    if [[ ! -f "$LOG_FILE" ]]; then
-        echo "Waiting for $LOG_FILE to be created..."
-    fi
-    exec tail -n 100 -F "$LOG_FILE"
-}
+label=io.github.coderlxm.mihomo-kit
+target="system/$label"
+plist="/Library/LaunchDaemons/$label.plist"
+ctl() { /usr/bin/sudo -n /bin/launchctl "$@" 2>/dev/null; }
+fail() { printf '%s\n' "$1" >&2; exit 1; }
 
 case "${1:-}" in
-    start) cmd_start ;;
-    stop) cmd_stop ;;
-    restart) cmd_restart ;;
-    status) cmd_status ;;
-    ui) cmd_ui ;;
-    logs) cmd_logs ;;
-    *) usage; exit 1 ;;
+    ui)
+        /usr/bin/open http://127.0.0.1:9090/ui/
+        exit ;;
+    start|stop|restart|status|logs) ;;
+    *) printf '用法  mihomo-ctl {start|stop|restart|status|ui|logs}\n'; exit 2 ;;
+esac
+[[ -f $plist ]] || fail '请先安装 Mihomo Kit。'
+
+case "$1" in
+    start|restart)
+        /usr/bin/pgrep -x MacPacketTunnel >/dev/null 2>&1 &&
+            fail '检测到 Shadowrocket 隧道，请先断开。'
+        if ctl print "$target" >/dev/null; then
+            if [[ $1 == restart ]]; then
+                ctl kickstart -k "$target" || fail '重启失败。'
+            fi
+        else
+            ctl bootstrap system "$plist" || fail '启动失败。请检查 sudoers 授权。'
+        fi
+        printf '启动请求已提交。\n' ;;
+    stop)
+        if ctl print "$target" >/dev/null; then
+            ctl bootout "$target" || fail '停止失败。'
+        fi
+        printf 'Mihomo 已停止。\n' ;;
+    status|logs)
+        job=$(ctl print "$target" || true)
+        pid=$(printf '%s\n' "$job" | /usr/bin/awk '$1 == "pid" && $2 == "=" { print $3 }')
+        if [[ $pid =~ ^[0-9]+$ ]]; then
+            printf 'Mihomo 正在运行（PID %s）。\n' "$pid"
+        else
+            status=$(printf '%s\n' "$job" |
+                /usr/bin/awk '$1 == "last" && $2 == "exit" && $3 == "code" && $4 == "=" { print $5 }')
+            if [[ $status =~ ^-?[0-9]+$ ]]; then
+                printf 'Mihomo 未运行，上次退出码 %s。\n' "$status"
+            else
+                printf 'Mihomo 未运行。\n'
+            fi
+        fi
+        if [[ $1 == logs ]]; then
+            printf '日志文件保存在 /Library/Application Support/MihomoKit/mihomo.log。\n'
+        fi ;;
 esac
