@@ -115,6 +115,8 @@ dns:
   - xp.apple.com
   - gs.apple.com
   - ocsp2.apple.com
+  - iosapps.itunes.apple.com
+  - osxapps.itunes.apple.com
   - +.cdn-apple.com
   - +.mzstatic.com
   - +.aaplimg.com
@@ -300,6 +302,12 @@ rules:
 - DOMAIN,xp.apple.com,DIRECT
 - DOMAIN,gs.apple.com,DIRECT
 - DOMAIN,ocsp2.apple.com,DIRECT
+- DOMAIN,iosapps.itunes.apple.com,DIRECT
+- DOMAIN,osxapps.itunes.apple.com,DIRECT
+- GEOSITE,apple-cn,DIRECT
+- GEOSITE,microsoft@cn,DIRECT
+- GEOSITE,steam@cn,DIRECT
+- GEOSITE,category-games@cn,DIRECT
 - GEOSITE,geolocation-!cn,🚀 节点选择
 - GEOSITE,cn,DIRECT
 - DOMAIN-SUFFIX,cn,DIRECT
