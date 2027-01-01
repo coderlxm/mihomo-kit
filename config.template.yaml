@@ -111,6 +111,13 @@ dns:
   - swdownload.apple.com
   - swcdn.apple.com
   - swdist.apple.com
+  - updates.apple.com
+  - xp.apple.com
+  - gs.apple.com
+  - ocsp2.apple.com
+  - +.cdn-apple.com
+  - +.mzstatic.com
+  - +.aaplimg.com
   - lens.l.google.com
 proxy-providers:
   primary-direct:
@@ -194,6 +201,7 @@ proxy-groups:
   - 🛡️ 链式自动
   use:
   - primary-chain
+  empty-fallback: REJECT
 - name: 🛡️ 链式自动
   type: url-test
   use:
@@ -201,12 +209,14 @@ proxy-groups:
   url: https://www.gstatic.com/generate_204
   interval: 180
   tolerance: 50
+  empty-fallback: REJECT
 - name: 🛫 备用订阅前置
   type: select
   proxies:
   - ✈️ 备用订阅自动
   use:
   - secondary
+  empty-fallback: REJECT
 - name: ☁️ 主订阅直连
   type: select
   proxies:
@@ -277,6 +287,19 @@ rules:
 - DOMAIN-SUFFIX,services.googleapis.cn,🚀 节点选择
 - DOMAIN-SUFFIX,play.googleapis.com,🚀 节点选择
 - DOMAIN-SUFFIX,play.google.com,🚀 节点选择
+- DOMAIN-SUFFIX,cdn-apple.com,DIRECT
+- DOMAIN-SUFFIX,mzstatic.com,DIRECT
+- DOMAIN-SUFFIX,aaplimg.com,DIRECT
+- DOMAIN,mesu.apple.com,DIRECT
+- DOMAIN,swcdn.apple.com,DIRECT
+- DOMAIN,swdist.apple.com,DIRECT
+- DOMAIN,swscan.apple.com,DIRECT
+- DOMAIN,swdownload.apple.com,DIRECT
+- DOMAIN,swquery.apple.com,DIRECT
+- DOMAIN,updates.apple.com,DIRECT
+- DOMAIN,xp.apple.com,DIRECT
+- DOMAIN,gs.apple.com,DIRECT
+- DOMAIN,ocsp2.apple.com,DIRECT
 - GEOSITE,geolocation-!cn,🚀 节点选择
 - GEOSITE,cn,DIRECT
 - DOMAIN-SUFFIX,cn,DIRECT

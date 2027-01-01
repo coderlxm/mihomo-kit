@@ -249,6 +249,7 @@ proxy-groups:
       - 🛡️ 链式自动
     use:
       - primary-chain
+    empty-fallback: REJECT
   - name: 🛡️ 链式自动
     type: url-test
     use:
@@ -257,12 +258,14 @@ proxy-groups:
     interval: 300
     tolerance: 50
     lazy: true
+    empty-fallback: REJECT
   - name: 🛫 备用订阅前置
     type: select
     proxies:
       - ✈️ 备用订阅自动
     use:
       - secondary
+    empty-fallback: REJECT
 # mihomo-kit:dual-end
   - name: ☁️ 主订阅直连
     type: select
@@ -346,6 +349,19 @@ rules:
   - DOMAIN-SUFFIX,perplexity.ai,🤖 AI 专用
   - DOMAIN-SUFFIX,cursor.sh,🤖 AI 专用
   - DOMAIN-SUFFIX,cursor.com,🤖 AI 专用
+  - DOMAIN-SUFFIX,cdn-apple.com,DIRECT
+  - DOMAIN-SUFFIX,mzstatic.com,DIRECT
+  - DOMAIN-SUFFIX,aaplimg.com,DIRECT
+  - DOMAIN,mesu.apple.com,DIRECT
+  - DOMAIN,swcdn.apple.com,DIRECT
+  - DOMAIN,swdist.apple.com,DIRECT
+  - DOMAIN,swscan.apple.com,DIRECT
+  - DOMAIN,swdownload.apple.com,DIRECT
+  - DOMAIN,swquery.apple.com,DIRECT
+  - DOMAIN,updates.apple.com,DIRECT
+  - DOMAIN,xp.apple.com,DIRECT
+  - DOMAIN,gs.apple.com,DIRECT
+  - DOMAIN,ocsp2.apple.com,DIRECT
   - GEOSITE,geolocation-!cn,🚀 节点选择
   - GEOSITE,cn,DIRECT
   - DOMAIN-SUFFIX,cn,DIRECT
